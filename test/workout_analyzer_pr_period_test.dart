@@ -1,0 +1,26 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:strive_engineering_showcase/models/exercise.dart';
+import 'package:strive_engineering_showcase/models/workout_session.dart';
+import 'package:strive_engineering_showcase/models/workout_set.dart';
+import 'package:strive_engineering_showcase/services/workout_analyzer.dart';
+
+void main() {
+  test('empty current month does not inherit all-time PR count', () {
+    final old = WorkoutSession(
+      id: 'old',
+      date: DateTime(2020, 1, 1),
+      exercises: [
+        Exercise(
+          name: 'Bench Press',
+          sets: [WorkoutSet(weight: 60, reps: 5, isDone: true)],
+        ),
+      ],
+      totalVolume: 300,
+      totalSets: 1,
+      totalMinutes: 20,
+    );
+    final analyzer = WorkoutAnalyzer([old]);
+    expect(analyzer.prCount(), greaterThan(0));
+    expect(analyzer.prCount(period: 'month'), 0);
+  });
+}
