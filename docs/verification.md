@@ -12,8 +12,8 @@
 | READMEのApp Store・Google Play・公式サイト | 2026-12-08に各URLのHTTP 200を確認 | 将来の公開状態は保証しない |
 | Flutter SDKタグ | `3.50.0`が上記revisionと一致 | CIが同じrevisionを取得する前提 |
 
-GitHub Actionsの初回実行（run `48031740470`）は依存取得・整形・解析・テスト・監査の全ステップが成功した。checkoutアクションのNode.js警告を受け、ピン留めした公式アクションを更新して再検証する。iOS Live Activityは参照用Swiftソースのみで、ここではXcodeビルドや実機検証を行っていない。
+初期Private版のGitHub Actionsは成功したが、公開前監査で履歴を作り直し、リポジトリ自体も再作成したため、その実行履歴は現在のリポジトリには存在しない。iOS Live Activityは参照用Swiftソースのみで、ここではXcodeビルドや実機検証を行っていない。
 
 ## 公開前再検証（2026-12-09）
 
-macOS、Flutter 3.50.0 / Dart 3.14.0。`flutter pub get --enforce-lockfile`、`dart format --output=none --set-exit-if-changed lib test tool`、`flutter analyze --no-pub`、`flutter test --no-pub --reporter expanded` はすべて終了コード0。解析警告0、テスト33成功・0失敗・0スキップ。`python3 tool/audit_public.py` は更新前のローカルGitオブジェクト44件を含めて終了コード0。これはホスト検証であり、実Firestore・ネイティブLive Activity・端末での動作確認ではない。
+macOS、Flutter 3.50.0 / Dart 3.14.0。`flutter pub get --enforce-lockfile`、`dart format --output=none --set-exit-if-changed lib test tool`、`flutter analyze --no-pub`、`flutter test --no-pub --reporter expanded` はすべて終了コード0。解析警告0、テスト33成功・0失敗・0スキップ。再作成後の新リポジトリでは[GitHub Actions run 48107707022](https://github.com/jcm2bd9rn5-cyber/strive-engineering-showcase/actions/runs/48107707022)が依存取得・整形・解析・テスト・全履歴監査を通過した。これはホスト検証であり、実Firestore・ネイティブLive Activity・端末での動作確認ではない。
