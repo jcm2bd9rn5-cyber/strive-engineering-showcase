@@ -4,7 +4,9 @@ import 'package:strive_engineering_showcase/models/workout_session.dart';
 import 'package:strive_engineering_showcase/models/workout_set.dart';
 import 'package:strive_engineering_showcase/services/workout_analyzer.dart';
 
+// PRの期間指定が全期間の集計に誤ってフォールバックしないことを検証する。
 void main() {
+  // 過去のPRがあっても、今月のセッションがなければ月間PRは0件になること。
   test('empty current month does not inherit all-time PR count', () {
     final old = WorkoutSession(
       id: 'old',

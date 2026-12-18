@@ -1,17 +1,23 @@
 import 'exercise.dart';
 
+/// 1回のワークアウト全体を表す保存モデル。ローカルとFirestoreで共通して使用する。
 class WorkoutSession {
+  /// 同一セッションを特定するID。同じ日に複数のワークアウトを記録できる。
   final String id;
   final DateTime date;
+  // セットの詳細と、一覧・集計に使う保存済みの合計値。
   final List<Exercise> exercises;
   final double totalVolume;
   final int totalSets;
   final int totalMinutes;
+  // 記録開始・終了時刻と休憩タイマーの状態。旧データでは時刻がnullになる場合もある。
   final DateTime? startedAt;
   final DateTime? endedAt;
   final DateTime? restStartedAt;
   final DateTime? restEndAt;
   final int restDurationSeconds;
+
+  /// 保存・同期の状態。pending（未同期）、failed（失敗）、synced（同期完了またはローカルのみ）。
   final String syncStatus;
 
   WorkoutSession({
@@ -29,6 +35,8 @@ class WorkoutSession {
     this.syncStatus = 'synced',
   });
 
+  /// 指定項目だけを変更した新しいセッションを作る。
+  /// nullで渡した項目は元の値を引き継ぐため、nullableな項目をnullに戻す用途には使えない。
   WorkoutSession copyWith({
     String? id,
     DateTime? date,
@@ -59,6 +67,7 @@ class WorkoutSession {
     );
   }
 
+  /// 種目を再帰的に変換し、日時はISO 8601形式の文字列として保存する。
   Map<String, dynamic> toJson() {
     return {
       'id': id,
@@ -76,8 +85,10 @@ class WorkoutSession {
     };
   }
 
+  /// JSONからセッションを復元する。旧形式で欠けているデータにも既定値を適用する。
   factory WorkoutSession.fromJson(Map<String, dynamic> json) {
     return WorkoutSession(
+      // 旧形式にID・日時がなければ現在時刻を利用する。
       id:
           json['id']?.toString() ??
           DateTime.now().millisecondsSinceEpoch.toString(),
@@ -89,6 +100,7 @@ class WorkoutSession {
           : (json['exercises'] as List)
                 .map((e) => Exercise.fromJson(e as Map<String, dynamic>))
                 .toList(),
+      // JSONの数値はintとdoubleの両方を受け付ける。
       totalVolume: (json['totalVolume'] as num?)?.toDouble() ?? 0,
       totalSets: (json['totalSets'] as num?)?.toInt() ?? 0,
       totalMinutes: (json['totalMinutes'] as num?)?.toInt() ?? 0,
@@ -105,6 +117,7 @@ class WorkoutSession {
           ? null
           : DateTime.tryParse(json['restEndAt'].toString()),
       restDurationSeconds: (json['restDurationSeconds'] as num?)?.toInt() ?? 0,
+      // 同期機能追加前の記録はsyncedとして読み込む。
       syncStatus: json['syncStatus']?.toString() ?? 'synced',
     );
   }

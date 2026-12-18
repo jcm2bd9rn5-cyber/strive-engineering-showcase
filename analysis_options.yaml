@@ -1,4 +1,6 @@
+# 自動生成されるビルド出力は静的解析の対象から除外する。
 analyzer:
   exclude:
     - build/**
+# Flutter標準の推奨lintルールを使用する。
 include: package:flutter_lints/flutter.yaml

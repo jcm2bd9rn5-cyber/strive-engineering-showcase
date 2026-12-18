@@ -2,6 +2,8 @@
 
 取得時点: 2026-12-08。`flutter_application_1` と `strive-ios` はどちらもPrivate。Git履歴は移植していない。
 
+公開後、コードの意図と処理手順を読みやすくするために日本語の説明コメントを追加した。以下の表は製品からの抜粋時点の差分を記載している。
+
 | 公開ファイル | 公開側の変更 |
 | --- | --- |
 | [`lib/models/exercise.dart`](../lib/models/exercise.dart) | コピー後に必要箇所をDart format。ロジック変更なし |

@@ -1,11 +1,14 @@
+# Dart・Flutterが生成するローカルの依存管理ファイル、ビルド成果物、カバレッジを除外する。
 .dart_tool/
 .packages
 .pub-cache/
 .pub/
 build/
 coverage/
+# IDE・macOS固有の設定や一時ファイルはGit管理から除外する。
 *.iml
 .idea/
 .DS_Store
+# Flutterが自動生成するプラグイン情報を除外する。
 .flutter-plugins
 .flutter-plugins-dependencies

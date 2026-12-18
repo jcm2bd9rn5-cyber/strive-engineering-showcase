@@ -1,17 +1,22 @@
+# 公開用Flutterパッケージの識別名と基本情報。
 name: strive_engineering_showcase
 description: Focused, testable excerpts of Strive workout persistence and analysis.
+# パッケージレジストリへの誤公開を防ぐ設定。
 publish_to: none
 version: 0.1.0
 
+# 対応するDart SDKのバージョン範囲。
 environment:
   sdk: '>=3.14.0 <4.0.0'
 
+# ワークアウトのローカル保存とFirestore操作で使用する依存関係。
 dependencies:
   flutter:
     sdk: flutter
   shared_preferences: ^2.5.5
   cloud_firestore: ^6.10.1
 
+# テストと静的解析のための開発用依存関係。
 dev_dependencies:
   flutter_test:
     sdk: flutter

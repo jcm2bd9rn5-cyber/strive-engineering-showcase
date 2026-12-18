@@ -3,10 +3,13 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/workout_session.dart';
 import 'app_logger.dart';
 
-/// Product workout CRUD excerpt; friend/profile/PR methods are omitted.
+/// 製品のFirestore操作からワークアウトの保存・取得・削除のみを抜粋したサービス。
 class FirebaseWorkoutService {
+  // 初期化済みFirebaseアプリのFirestoreクライアントを使用する。
   static final FirebaseFirestore _db = FirebaseFirestore.instance;
 
+  /// ユーザー配下のドキュメントに1セッションを保存する。
+  /// 同じIDで再送すると同じドキュメントに上書きされる。
   static Future<void> saveWorkoutSession({
     required String userId,
     required WorkoutSession session,
@@ -25,6 +28,7 @@ class FirebaseWorkoutService {
     );
   }
 
+  /// 指定ユーザーのワークアウトを日付の新しい順に取得し、モデルに復元する。
   static Future<List<WorkoutSession>> loadWorkoutSessions({
     required String userId,
   }) async {
@@ -36,6 +40,7 @@ class FirebaseWorkoutService {
         .orderBy('date', descending: true)
         .get();
 
+    // Firestoreの各ドキュメントをアプリ内共通のモデルに戻す。
     final sessions = snapshot.docs
         .map((doc) => WorkoutSession.fromJson(doc.data()))
         .toList();
@@ -47,6 +52,7 @@ class FirebaseWorkoutService {
     return sessions;
   }
 
+  /// 指定したIDのクラウド側ワークアウトを削除する。
   static Future<void> deleteWorkoutSession({
     required String userId,
     required String sessionId,

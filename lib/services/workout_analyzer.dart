@@ -5,20 +5,23 @@ import 'app_logger.dart';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+/// 保存済みワークアウトから前回情報、自己ベスト、期間集計、部位の傾向などを計算する。
+/// 「前回」を参照する処理では、渡された履歴が新しい順に並んでいることを前提とする。
 class WorkoutAnalyzer {
   final List<WorkoutSession> history;
 
-  /// Analytics must never include a session that is in the future.  Capture
-  /// the reference clock once per analyzer so every derived metric uses the
-  /// same boundary (and so a clock tick cannot move a session between cards).
+  /// 未来の記録を分析に混ぜないため、コンストラクタで現在時刻を一度取得する。
+  /// すべての集計が同じ履歴スナップショットを参照できる。
   WorkoutAnalyzer(List<WorkoutSession> sessions)
     : this._withNow(sessions, DateTime.now());
 
+  // 未来のセッションを除外し、分析中に履歴リスト自体が変更されないようにする。
   WorkoutAnalyzer._withNow(List<WorkoutSession> sessions, DateTime now)
     : history = List<WorkoutSession>.unmodifiable(
         sessions.where((session) => !session.date.isAfter(now)),
       );
 
+  /// 日時境界のテストを再現できるように、基準時刻を外から指定できる生成方法。
   @visibleForTesting
   factory WorkoutAnalyzer.forTesting(
     List<WorkoutSession> sessions,
@@ -27,9 +30,12 @@ class WorkoutAnalyzer {
     return WorkoutAnalyzer._withNow(sessions, now);
   }
 
+  // 負荷量の可視化に使うトラック1台分の重量（2,000kg）。
   static const double truckCapacityKg = 2000;
+  // Repyの提案対象となる部位。日数が同じ場合の優先順にも使用する。
   static const List<String> _repyBodyParts = ['胸', '背中', '脚', '肩', '腕', '腹'];
 
+  // おすすめ部位に応じて表示する種目の候補。
   static const Map<String, List<String>> _repyMenus = {
     '胸': ['ベンチプレス', 'インクラインプレス', 'ダンベルフライ'],
     '背中': ['ラットプルダウン', 'シーテッドロウ', 'デッドリフト'],
@@ -40,6 +46,7 @@ class WorkoutAnalyzer {
     '全身': ['ベンチプレス', 'ラットプルダウン', 'スクワット'],
   };
 
+  /// 最初に見つかった過去の対象種目から、推定1RMが最大の完了セットを返す。
   WorkoutSet? previousBestSet(String exerciseName) {
     for (final session in history) {
       for (final exercise in session.exercises) {
@@ -56,6 +63,7 @@ class WorkoutAnalyzer {
     return null;
   }
 
+  /// 前回実施した対象種目の完了セットを取得する。各セットをコピーして呼び出し側で編集できるようにする。
   List<WorkoutSet> previousSets(String exerciseName) {
     for (final session in history) {
       for (final exercise in session.exercises) {
@@ -82,6 +90,7 @@ class WorkoutAnalyzer {
     return [];
   }
 
+  /// 対象種目に完了セットがある最初のセッションを返す。
   WorkoutSession? previousSessionForExercise(String exerciseName) {
     for (final session in history) {
       final hasExercise = session.exercises.any((exercise) {
@@ -95,7 +104,7 @@ class WorkoutAnalyzer {
     return null;
   }
 
-  /// Number of past sessions containing done sets for [exerciseName] (capped at [limit]).
+  /// 対象種目の完了セットを含む過去セッション数。最大で[limit]件まで数える。
   int pastSessionCount(String exerciseName, {int limit = 5}) {
     int count = 0;
     for (final session in history) {
@@ -111,7 +120,7 @@ class WorkoutAnalyzer {
     return count;
   }
 
-  /// Sets from the [index]-th past session (0 = most recent) for [exerciseName].
+  /// 対象種目の過去[index]番目（0が直近）のセッションに含まれる完了セットをコピーして返す。
   List<WorkoutSet> setsForPastSession(String exerciseName, int index) {
     int count = 0;
     for (final session in history) {
@@ -142,7 +151,7 @@ class WorkoutAnalyzer {
     return [];
   }
 
-  /// Date of the [index]-th past session (0 = most recent) for [exerciseName].
+  /// 対象種目の過去[index]番目（0が直近）の実施日を返す。
   DateTime? dateForPastSession(String exerciseName, int index) {
     int count = 0;
     for (final session in history) {
@@ -158,6 +167,7 @@ class WorkoutAnalyzer {
     return null;
   }
 
+  /// 前回実施したセット一覧の指定位置を参照する。
   WorkoutSet? previousSetByIndex(String exerciseName, int setIndex) {
     final sets = previousSets(exerciseName);
 
@@ -168,6 +178,7 @@ class WorkoutAnalyzer {
     return null;
   }
 
+  /// 前回の対象種目について、完了セットの総負荷量（kg × 回数）を合計する。
   double previousVolume(String exerciseName) {
     final sets = previousSets(exerciseName);
     double total = 0;
@@ -179,6 +190,7 @@ class WorkoutAnalyzer {
     return total;
   }
 
+  /// 前回に使った最大重量を取得する。
   double previousMaxWeight(String exerciseName) {
     final sets = previousSets(exerciseName);
     double max = 0;
@@ -192,6 +204,7 @@ class WorkoutAnalyzer {
     return max;
   }
 
+  /// 過去の完了セットの最大重量を、今回の完了セットが上回ったか判定する。
   bool isWeightPR(String exerciseName, WorkoutSet currentSet) {
     double maxWeight = 0;
 
@@ -212,6 +225,7 @@ class WorkoutAnalyzer {
         currentSet.weight > maxWeight;
   }
 
+  /// 最大重量に加えて回数も反映する推定1RMで、自己ベストを更新したか判定する。
   bool isOneRepMaxPR(String exerciseName, WorkoutSet currentSet) {
     double max1RM = 0;
 
@@ -232,6 +246,7 @@ class WorkoutAnalyzer {
         currentSet.estimated1RM > max1RM;
   }
 
+  /// 前回の推定1RMが最大のセットに基づき、重量や回数の簡易提案文を作る。
   String suggestion(String exerciseName) {
     final prev = previousBestSet(exerciseName);
 
@@ -250,6 +265,7 @@ class WorkoutAnalyzer {
     return 'おすすめ：${prev.weight.toStringAsFixed(1)}kgで回数更新';
   }
 
+  /// 今日から過去に向かって、ワークアウト記録が連続して存在する日数を数える。
   int streakDays() {
     if (history.isEmpty) return 0;
 
@@ -260,6 +276,7 @@ class WorkoutAnalyzer {
             .toList()
           ..sort((a, b) => b.compareTo(a));
 
+    // 日付は重複を除いて降順に並べており、1日でも記録が途切れたら終了する。
     int streak = 0;
     DateTime cursor = DateTime.now();
     cursor = DateTime(cursor.year, cursor.month, cursor.day);
@@ -276,6 +293,7 @@ class WorkoutAnalyzer {
     return streak;
   }
 
+  /// 現在の暦月に記録された総負荷量を合計する。
   double monthlyVolume() {
     final now = DateTime.now();
     double total = 0;
@@ -289,6 +307,7 @@ class WorkoutAnalyzer {
     return total;
   }
 
+  /// 現在時刻の7日前と同じ日以降に記録された総負荷量を合計する。
   double weeklyVolume() {
     final now = DateTime.now();
     final weekAgo = now.subtract(const Duration(days: 7));
@@ -304,6 +323,7 @@ class WorkoutAnalyzer {
     return total;
   }
 
+  /// 全履歴に保存された総負荷量を合計する。
   double totalVolume() {
     double total = 0;
 
@@ -314,16 +334,20 @@ class WorkoutAnalyzer {
     return total;
   }
 
+  /// 指定期間のセッション件数を返す。
   int workoutCount({String period = 'all'}) {
     return _sessionsInPeriod(period).length;
   }
 
+  /// 指定期間のセッションに保存されている負荷量の合計値。
   double volumeForPeriod(String period) {
     return _sessionsInPeriod(period)
         .fold<double>(0, (sum, session) => sum + session.totalVolume);
   }
 
+  /// 全履歴から算出したPR更新のうち、更新を記録したセッションが指定期間に属する件数。
   int prCount({String period = 'all'}) {
+    // 期間内の記録が空なら0件を返す。過去のPRを期間内のPRとして数えない。
     final sessions = _sessionsInPeriod(period).map((s) => s.id).toSet();
     if (sessions.isEmpty) return 0;
     return personalRecordHistory()
@@ -331,6 +355,7 @@ class WorkoutAnalyzer {
         .length;
   }
 
+  /// 同期が保留中または失敗しているローカル記録の数。
   int unsyncedCount() {
     return history
         .where(
@@ -340,6 +365,7 @@ class WorkoutAnalyzer {
         .length;
   }
 
+  // weekは今週の月曜日以降、monthは月初以降、allは全履歴を返す。
   List<WorkoutSession> _sessionsInPeriod(String period) {
     final now = DateTime.now();
     final today = _dateOnly(now);
@@ -361,10 +387,12 @@ class WorkoutAnalyzer {
     }).toList();
   }
 
+  /// 今月の総負荷量をトラック台数に換算する表示用の値。
   double monthlyTruckCount() {
     return monthlyVolume() / truckCapacityKg;
   }
 
+  /// 現在の暦月のトレーニング時間（分）を合計する。
   int monthlyWorkoutMinutes() {
     final now = DateTime.now();
     int total = 0;
@@ -378,6 +406,7 @@ class WorkoutAnalyzer {
     return total;
   }
 
+  /// 現在の暦月にワークアウトを行った日数。同日の複数回記録は1日と数える。
   int monthlyGymDays() {
     final now = DateTime.now();
     final days = <DateTime>{};
@@ -393,14 +422,18 @@ class WorkoutAnalyzer {
     return days.length;
   }
 
+  /// BIG3の各種目について、保存済みの完了セットから最大の推定挙上重量を取得する。
   double big3BenchMax() => _big3Max('bench');
   double big3SquatMax() => _big3Max('squat');
   double big3DeadliftMax() => _big3Max('deadlift');
 
+  /// ベンチプレス・スクワット・デッドリフトの最大値を合計する。
   double big3Total() {
     return big3BenchMax() + big3SquatMax() + big3DeadliftMax();
   }
 
+  /// BIG3、今月の負荷量、連続日数、今月のPR件数から算出する独自の集計値。
+  /// bodyWeightは有限値かの確認に使用され、この計算式自体には入らない。
   double strengthScore(double bodyWeight) {
     if (!bodyWeight.isFinite) return 0;
 
@@ -415,6 +448,7 @@ class WorkoutAnalyzer {
     return total + volumeScore + streakScore + prScore;
   }
 
+  // 日本語・英語の種目名からBIG3を抽出し、推定1RMが正ならそれを、そうでなければ重量を比較する。
   double _big3Max(String type) {
     double max = 0;
 
@@ -434,6 +468,7 @@ class WorkoutAnalyzer {
     return max;
   }
 
+  // 種目名に含まれる日英のキーワードでBIG3の種別を判別する。
   bool _isBig3Exercise(String name, String type) {
     final lower = name.toLowerCase();
 
@@ -458,6 +493,7 @@ class WorkoutAnalyzer {
     return false;
   }
 
+  /// 完了セットの負荷量を種目の部位ごとに集計する。
   Map<String, double> bodyPartVolume() {
     final Map<String, double> result = {
       '胸': 0,
@@ -484,6 +520,7 @@ class WorkoutAnalyzer {
     return result;
   }
 
+  /// 過去に記録された種目名を重複なしの一覧として返す。
   List<String> exerciseNames() {
     final names = <String>{};
 
@@ -496,6 +533,8 @@ class WorkoutAnalyzer {
     return names.toList()..sort();
   }
 
+  /// 対象種目について、各セッションの最大推定1RMを日付単位のグラフ用データに変換する。
+  /// 同日に複数のセッションがある場合は、履歴の後の値で上書きする。
   Map<DateTime, double> exerciseTrend(String exerciseName) {
     final Map<DateTime, double> result = {};
 
@@ -525,6 +564,7 @@ class WorkoutAnalyzer {
     return result;
   }
 
+  /// 各種目の完了セットにおける最大推定1RMと、その際の記録を取り出す。
   List<ExercisePrRecord> personalRecords() {
     final Map<String, ExercisePrRecord> records = {};
 
@@ -555,8 +595,10 @@ class WorkoutAnalyzer {
     return list;
   }
 
+  /// 全期間の推定1RM更新履歴を、更新日が新しい順に返す。
   List<ExercisePrRecord> personalRecordHistory() {
     final stopwatch = Stopwatch()..start();
+    // 古い記録から順に走査しないと、当時の自己ベスト更新を正しく追跡できない。
     final sorted = history.toList()..sort((a, b) => a.date.compareTo(b.date));
     final bestByExercise = <String, double>{};
     final records = <ExercisePrRecord>[];
@@ -566,6 +608,7 @@ class WorkoutAnalyzer {
         for (final set in exercise.sets) {
           if (!set.isDone || set.weight <= 0 || set.reps <= 0) continue;
 
+          // その時点までの種目別ベストを保持し、上回ったセットを更新履歴に追加する。
           final previousBest = bestByExercise[exercise.name] ?? 0;
           if (set.estimated1RM > previousBest) {
             bestByExercise[exercise.name] = set.estimated1RM;
@@ -593,6 +636,7 @@ class WorkoutAnalyzer {
     return records;
   }
 
+  /// 総負荷量が最も多い部位を返す。実績がなければ「まだなし」を返す。
   String strongestBodyPart() {
     final parts = bodyPartVolume().entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
@@ -601,11 +645,13 @@ class WorkoutAnalyzer {
     return parts.first.key;
   }
 
+  /// 直近の部位別記録から、今日取り組みやすい部位と種目候補を提案する。
   RepyRecommendation repyRecommendation({DateTime? now}) {
     final today = _dateOnly(now ?? DateTime.now());
     final yesterday = today.subtract(const Duration(days: 1));
     final since = today.subtract(const Duration(days: 14));
 
+    // 部位ごとの最終記録日、登場回数、昨日実施した部位を収集する。
     final lastDoneByPart = <String, DateTime?>{
       for (final part in _repyBodyParts) part: null,
     };
@@ -641,6 +687,7 @@ class WorkoutAnalyzer {
       0,
       (sum, count) => sum + count,
     );
+    // 記録が少ない場合は胸、昨日すでに胸を行っていれば全身の軽いメニューを提案する。
     if (touchedTotal <= 1) {
       final fallbackPart = yesterdayParts.contains('胸') ? '全身' : '胸';
       return _buildRepyRecommendation(
@@ -652,6 +699,7 @@ class WorkoutAnalyzer {
       );
     }
 
+    // 昨日実施した部位を候補から外し、候補がなければ全身を提案する。
     final candidates = _repyBodyParts
         .where((part) => !yesterdayParts.contains(part))
         .toList();
@@ -664,6 +712,7 @@ class WorkoutAnalyzer {
       );
     }
 
+    // 最後の実施から日数が空いている部位を優先する。未記録の部位は最優先、同日数なら定義順。
     candidates.sort((a, b) {
       final aLast = lastDoneByPart[a];
       final bLast = lastDoneByPart[b];
@@ -690,6 +739,7 @@ class WorkoutAnalyzer {
     );
   }
 
+  // 決定した部位の表示文と、定義済み種目メニューを1つの結果にまとめる。
   RepyRecommendation _buildRepyRecommendation({
     required String part,
     required int? daysSinceLast,
@@ -704,6 +754,7 @@ class WorkoutAnalyzer {
     );
   }
 
+  // 部位と記録の有無に応じてRepyのコメントを切り替える。
   String _repyComment(String part, int? daysSinceLast) {
     switch (part) {
       case '胸':
@@ -731,6 +782,7 @@ class WorkoutAnalyzer {
     }
   }
 
+  // Repyでは完了セットに加え、重量・回数・メモの入力がある種目も記録済みとみなす。
   bool _exerciseHasInput(Exercise exercise) {
     return exercise.sets.any((set) {
       return set.isDone ||
@@ -740,9 +792,10 @@ class WorkoutAnalyzer {
     });
   }
 
+  /// 種目名から部位を分類する。明示的な対応表を優先し、既存種目名は日英の部分一致で判定する。
   String bodyPart(String name) {
-    // New Exercise Guide entries use explicit categories in both locales.
-    // Keep historical exercise names untouched; these are lookup-only aliases.
+    // 新しい種目ガイドは日本語名と英語名の両方を明示的に分類する。
+    // 既存の履歴に保存されている名前はそのままにし、分類時のみ変換表を参照する。
     const guideBodyParts = <String, String>{
       'デクラインベンチプレス': '胸',
       'Decline Bench Press': '胸',
@@ -775,6 +828,7 @@ class WorkoutAnalyzer {
     if (guidePart != null) return guidePart;
     final lower = name.toLowerCase();
 
+    // 既存種目や任意入力の名前にも対応するため、部位ごとのキーワードを定義する。
     final chest = [
       'bench press',
       'incline press',
@@ -863,6 +917,7 @@ class WorkoutAnalyzer {
       '腹',
     ];
 
+    // 大文字小文字を区別せず部分一致で判定し、最初に一致した部位を採用する。
     bool containsAny(List<String> words) {
       return words.any((word) => lower.contains(word.toLowerCase()));
     }
@@ -877,15 +932,18 @@ class WorkoutAnalyzer {
     return 'その他';
   }
 
+  // 時刻を除いて年月日のみのDateTimeを生成する。
   DateTime _dateOnly(DateTime date) {
     return DateTime(date.year, date.month, date.day);
   }
 
+  // 時刻を考慮せず、年月日が同一か比較する。
   bool _sameDay(DateTime a, DateTime b) {
     return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 }
 
+/// 自己ベスト判定結果。どの種目・セット・セッションで記録したかを保持する。
 class ExercisePrRecord {
   final String exerciseName;
   final double weight;
@@ -904,6 +962,7 @@ class ExercisePrRecord {
   });
 }
 
+/// Repyによる部位提案の結果。理由、表示文、種目候補、最後の記録からの経過日数をまとめる。
 class RepyRecommendation {
   final String bodyPart;
   final String comment;

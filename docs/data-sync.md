@@ -3,7 +3,7 @@
 ## コードから確認できる動作
 
 1. 呼び出し元がクラウド利用可否を`canUseCloud`として渡す。
-2. [`saveLocalFirst`](../lib/services/workout_sync_service.dart#L36)が、クラウド利用時は`pending`、非利用時は`synced`のコピーを[`WorkoutHistoryService.addSession`](../lib/services/workout_history_service.dart)へ渡す。
+2. [`saveLocalFirst`](../lib/services/workout_sync_service.dart#L44)が、クラウド利用時は`pending`、非利用時は`synced`のコピーを[`WorkoutHistoryService.addSession`](../lib/services/workout_history_service.dart)へ渡す。
 3. クラウド利用時に、注入された`saveToCloud`へ`synced`のコピーを渡す。
 4. 成功後、同じIDのローカルセッションを`synced`で置き換え、失敗理由を消す。
 5. クラウド保存の例外時、別キーに短い失敗理由を保存し、同じIDを`failed`で置き換える。これらのローカル書き込みも成功した場合に`false`を返す。失敗理由の保存まで失敗した場合は例外が伝播し、`pending`が残り得る。クラウドが使えない場合は`false`を返すが、ローカルの`syncStatus`は`synced`になる。

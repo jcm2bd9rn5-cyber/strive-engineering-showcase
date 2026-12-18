@@ -10,7 +10,7 @@ Striveは前回の重量・回数をすぐ見られる記録体験と、PR・ラ
 
 | 読む順 | 製品コードを基にした公開ファイル | 確認できる設計 |
 | --- | --- | --- |
-| 1 | [`WorkoutSyncService.saveLocalFirst`](lib/services/workout_sync_service.dart#L36) | ローカル保存を先行し、クラウド書き込みを関数で注入する |
+| 1 | [`WorkoutSyncService.saveLocalFirst`](lib/services/workout_sync_service.dart#L44) | ローカル保存を先行し、クラウド書き込みを関数で注入する |
 | 2 | [`WorkoutHistoryService`](lib/services/workout_history_service.dart) | ユーザー単位のJSON保存、同一セッションIDの更新、旧キー移行 |
 | 3 | [`FirebaseWorkoutService`](lib/services/firebase_workout_service.dart) | `users/{uid}/workouts/{session.id}` へのFirestore書き込み・読み込み・削除 |
 | 4 | [`WorkoutSession`](lib/models/workout_session.dart) | 同期状態を含む保存モデルと旧JSONの既定値 |
